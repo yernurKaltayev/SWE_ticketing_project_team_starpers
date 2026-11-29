@@ -33,8 +33,8 @@ export const seatingCopy = {
     unknown:
       "The hold result is unknown. Do not reserve again; refresh availability and wait for the server to release the seats.",
     gap: "Seat booking is not yet available: ticket categories and the checkout connection are still being integrated. You can browse current availability.",
-    draft:
-      "Choose seating on a draft event before orders are placed. Existing orders may prevent changes.",
+    draft: "Seating can be changed until the first order is placed.",
+    locked: "Orders have already been placed, so the seating can no longer change.",
     price: "Price per seat",
     confirm: "Seats held",
     categorySaved: "Category saved.",
@@ -121,8 +121,8 @@ export const seatingCopy = {
     unknown:
       "Результат бронирования неизвестен. Не бронируйте повторно; обновите наличие и дождитесь освобождения мест сервером.",
     gap: "Бронирование пока недоступно: категории билетов и оформление заказа ещё подключаются. Можно посмотреть наличие мест.",
-    draft:
-      "Выбирайте схему для черновика до появления заказов. Заказы могут блокировать изменения.",
+    draft: "Схему мест можно менять, пока нет ни одного заказа.",
+    locked: "По событию уже есть заказы, поэтому схему мест менять нельзя.",
     price: "Цена за место",
     confirm: "Места забронированы",
     categorySaved: "Категория сохранена.",
@@ -211,8 +211,8 @@ export const seatingCopy = {
     unknown:
       "Брондау нәтижесі белгісіз. Қайта брондамаңыз; қолжетімділікті жаңартып, сервер орындарды босатқанша күтіңіз.",
     gap: "Брондау әзірге қолжетімсіз: билет санаттары мен тапсырыс беру әлі қосылуда. Бос орындарды көруге болады.",
-    draft:
-      "Тапсырыстар жасалмай тұрып, жобаға сызбаны таңдаңыз. Тапсырыстар өзгерістерді шектеуі мүмкін.",
+    draft: "Алғашқы тапсырыс түскенше орын схемасын өзгертуге болады.",
+    locked: "Іс-шараға тапсырыстар түсті, сондықтан орын схемасын өзгерту мүмкін емес.",
     price: "Бір орын бағасы",
     confirm: "Орындар брондалды",
     categorySaved: "Санат сақталды.",

@@ -22,10 +22,8 @@ export function useSeatMap(eventId: string, request: Request) {
       request,
       eventId,
       loading: true,
-      data:
-        old.request === request && old.eventId === eventId
-          ? old.data
-          : undefined,
+      // Signing in swaps the transport; the same event's plan stays visible while it reloads.
+      data: old.eventId === eventId ? old.data : undefined,
     }));
     void request(`/api/v1/events/${encodeURIComponent(eventId)}/seat-map`, {
       signal: abort.signal,
@@ -37,13 +35,18 @@ export function useSeatMap(eventId: string, request: Request) {
           setState({ request, eventId, data, loading: false });
       })
       .catch((error) => {
+        // A failed background refresh keeps the plan on screen; only a first read shows the error.
         if (!abort.signal.aborted)
-          setState({ request, eventId, error, loading: false });
+          setState((old) =>
+            old.data && old.eventId === eventId
+              ? { ...old, request, loading: false }
+              : { request, eventId, error, loading: false },
+          );
       });
     return () => abort.abort();
   }, [eventId, request, revision]);
   return {
-    ...(state.request === request && state.eventId === eventId
+    ...(state.eventId === eventId
       ? state
       : { loading: true }),
     reload,

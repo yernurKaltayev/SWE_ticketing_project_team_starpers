@@ -12,6 +12,7 @@ import {
   seatGroups,
 } from "@biletflow/shared/features/seating/booking";
 import type { SeatCart } from "@biletflow/shared/features/seating/booking";
+import type { Choice } from "@biletflow/shared/features/checkout/model";
 import { useSession } from "../auth/session";
 import { parseAvailability } from "../checkout/model";
 import { parseEvent } from "../events/contracts";
@@ -31,7 +32,7 @@ import "./seating.css";
  */
 export function SeatBooking({ eventId, locale }: { eventId: string; locale: Locale }) {
   const t = seatingCopy[locale];
-  const { user } = useSession();
+  const { user, status } = useSession();
   const navigate = useNavigate();
   const request = useEventRequest();
   const path = `/api/v1/events/${encodeURIComponent(eventId)}`;
@@ -41,7 +42,14 @@ export function SeatBooking({ eventId, locale }: { eventId: string; locale: Loca
   const seats = useMemo(() => (map.data?.event_id === eventId ? map.data.seats : []), [map.data, eventId]);
   const sections = useMemo(() => hallSections(seats), [seats]);
   const categories = useMemo(() => hallCategories(seats), [seats]);
-  const choices = useMemo(() => offers.data?.choices ?? [], [offers.data]);
+  // Offers reload when the session signs in; keep the last ones so seats don't blink "not on sale".
+  const [lastChoices, setLastChoices] = useState<{ eventId: string; data: Choice[] } | null>(null);
+  if (offers.data && lastChoices?.data !== offers.data.choices)
+    setLastChoices({ eventId, data: offers.data.choices });
+  const choices = useMemo(
+    () => offers.data?.choices ?? (lastChoices?.eventId === eventId ? lastChoices.data : []),
+    [offers.data, lastChoices, eventId],
+  );
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"justTaken" | "holdFailed" | null>(null);
@@ -114,7 +122,7 @@ export function SeatBooking({ eventId, locale }: { eventId: string; locale: Loca
   }
 
   async function book() {
-    if (busy || !chosen.length) return;
+    if (busy || !chosen.length || status === "loading") return;
     if (!user) {
       navigate(`/login?returnTo=${encodeURIComponent(`/events/${eventId}/seats`)}`);
       return;
@@ -301,8 +309,12 @@ export function SeatBooking({ eventId, locale }: { eventId: string; locale: Loca
               <span>{t.total}</span>
               <strong>{total === 0 && chosen.length ? t.free : formatPrice(total, locale)}</strong>
             </div>
-            <button type="button" disabled={!chosen.length || busy} onClick={() => void book()}>
-              {busy ? t.holding : user ? t.continue : t.signInToBook}
+            <button
+              type="button"
+              disabled={!chosen.length || busy || status === "loading"}
+              onClick={() => void book()}
+            >
+              {busy ? t.holding : user || status === "loading" ? t.continue : t.signInToBook}
             </button>
           </aside>
         </div>
