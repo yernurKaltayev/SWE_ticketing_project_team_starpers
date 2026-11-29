@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ApiError } from "@biletflow/shared";
 import type { Locale } from "@biletflow/shared";
 import { parseEvent, parseTicketTypes } from "@biletflow/shared/features/events/contracts";
 import type { Event, Ticket } from "@biletflow/shared/features/events/model";
@@ -32,7 +33,9 @@ function Setup({ event, locale, refresh }: { event: Event; locale: Locale; refre
   const dirty = mode !== event.seating_mode || layout !== (event.layout_id ?? "");
   const discard = useDiscardChanges(dirty, locale);
   const write = useWrite(`seating:${event.id}`);
-  const disabled = event.status !== "draft" || write.busy;
+  // The server refuses seating changes once orders exist; until then any live event can change.
+  const disabled = event.status === "cancelled" || write.busy;
+  const locked = write.error instanceof ApiError && write.error.code === "event_seating_locked";
   return <>
     <Heading>{event.title}</Heading>
     <Muted>{t.draft}</Muted>
@@ -43,7 +46,7 @@ function Setup({ event, locale, refresh }: { event: Event; locale: Locale; refre
         options={data.filter((value) => value.venue_id === event.venue_id).map((value) => ({ value: value.id, label: value.name }))} />
       {!data.length ? <Muted>{t.empty}</Muted> : null}
     </>}</Read> : null}
-    <Failure error={write.error} locale={locale} />
+    {locked ? <Muted>{t.locked}</Muted> : <Failure error={write.error} locale={locale} />}
     <Action title={t.save} variant="primary" busy={write.busy}
       disabled={disabled || !dirty || (mode === "assigned" && !layouts.data?.some((value) => value.id === layout))}
       onPress={() => void write.run(() => request(path, { method: "PATCH",
