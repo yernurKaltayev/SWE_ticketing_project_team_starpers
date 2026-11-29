@@ -26,3 +26,27 @@ describe("money formatting without Intl formatToParts", () => {
     expect(actual).toEqual(expected);
   });
 });
+
+// Hermes on Android has formatToParts but throws "Cannot convert BigInt to number" for a BigInt.
+describe("money formatting when formatToParts rejects BigInt", () => {
+  it("formats the same text as with it", () => {
+    const expected = ["ru", "kk", "en"].map((locale) => [
+      formatMoney(150050, locale as "ru"),
+      formatMoney(0, locale as "ru"),
+      formatMoney(-1, locale as "ru"),
+      formatPrice(500000, locale as "ru"),
+    ]);
+    const real = original as (this: Intl.NumberFormat, value: number) => Intl.NumberFormatPart[];
+    proto.formatToParts = function (this: Intl.NumberFormat, value: unknown) {
+      if (typeof value === "bigint") throw new TypeError("Cannot convert BigInt to number");
+      return real.call(this, value as number);
+    };
+    const actual = ["ru", "kk", "en"].map((locale) => [
+      formatMoney(150050, locale as "ru"),
+      formatMoney(0, locale as "ru"),
+      formatMoney(-1, locale as "ru"),
+      formatPrice(500000, locale as "ru"),
+    ]);
+    expect(actual).toEqual(expected);
+  });
+});

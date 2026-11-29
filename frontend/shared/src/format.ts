@@ -13,7 +13,9 @@ export function formatMoney(
   const minor = BigInt(amountTiyn);
   const absolute = minor < 0n ? -minor : minor;
   const major = absolute / 100n;
-  const signedMajor = minor < 0n ? (major === 0n ? -0 : -major) : major;
+  // A plain number, not BigInt: Hermes on Android throws "Cannot convert BigInt to number" in
+  // formatToParts. Whole tenge of a safe-integer tiyn amount are always exact as a double.
+  const signedMajor = minor < 0n ? -Number(major) : Number(major);
   const fraction = String(absolute % 100n).padStart(2, "0");
   const formatter = new Intl.NumberFormat(intlLocales[locale], {
     style: "currency",
