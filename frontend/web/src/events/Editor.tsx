@@ -110,10 +110,9 @@ function EditorForm({ initial, locale }: { initial?: Event; locale: Locale }) {
     else if (dialog.current?.open) dialog.current.close();
   }, [action]);
   const zone = event?.timezone ?? "Asia/Almaty";
-  const disabled =
-    pending ||
-    event?.status === "cancelled" ||
-    event?.seating_mode === "assigned";
+  const disabled = pending || event?.status === "cancelled";
+  // Numbered seating is set on the Seating page; the editor keeps it and the hall's venue.
+  const seated = event?.seating_mode === "assigned";
   function closeDialog() {
     if (pending) return;
     setAction(null);
@@ -180,6 +179,8 @@ function EditorForm({ initial, locale }: { initial?: Event; locale: Locale }) {
           e.preventDefault();
           if (disabled) return;
           const form = new FormData(e.currentTarget);
+          // A disabled select is not submitted: the seated event keeps its venue.
+          if (seated && event) form.set("venue_id", event.venue_id);
           setError(undefined);
           setSaved(false);
           let body: ReturnType<typeof eventBody>;
@@ -206,6 +207,8 @@ function EditorForm({ initial, locale }: { initial?: Event; locale: Locale }) {
               }
             }
             body = eventBody(form);
+            if (seated && event)
+              body = { ...body, seating_mode: "assigned", layout_id: event.layout_id ?? null };
           } catch (err) {
             setError(err);
             return;
@@ -291,6 +294,7 @@ function EditorForm({ initial, locale }: { initial?: Event; locale: Locale }) {
                 id="venue_id"
                 name="venue_id"
                 required
+                disabled={seated}
                 value={venueChoice}
                 onChange={(e) => setVenueChoice(e.target.value)}
               >

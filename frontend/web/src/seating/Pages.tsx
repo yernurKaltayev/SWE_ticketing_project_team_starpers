@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { ApiError } from "@biletflow/shared";
 import type { Locale } from "@biletflow/shared";
 import { useEventRequest, useResource } from "../events/data";
 import { parseEvent, parseTicketTypes } from "../events/contracts";
@@ -56,9 +57,12 @@ function SetupForm({
   const [layout, setLayout] = useState(event.layout_id ?? "");
   const [assigned, setAssigned] = useState(event.seating_mode === "assigned");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<"saved" | "error" | "layoutCreated" | null>(null);
+  const [result, setResult] = useState<"saved" | "error" | "locked" | "layoutCreated" | null>(
+    null,
+  );
   const [building, setBuilding] = useState(false);
-  const draft = event.status === "draft";
+  // The server refuses seating changes once orders exist; until then any live event can change.
+  const draft = event.status !== "cancelled";
   return (
     <div className="seating">
       <p>{t.draft}</p>
@@ -86,7 +90,11 @@ function SetupForm({
             },
           })
             .then(() => setResult("saved"))
-            .catch(() => setResult("error"))
+            .catch((e: unknown) =>
+              setResult(
+                e instanceof ApiError && e.code === "event_seating_locked" ? "locked" : "error",
+              ),
+            )
             .finally(() => setBusy(false));
         }}
       >
@@ -160,7 +168,7 @@ function SetupForm({
           </button>
         ))}
       {result && (
-        <p role={result === "error" ? "alert" : "status"}>{t[result]}</p>
+        <p role={result === "error" || result === "locked" ? "alert" : "status"}>{t[result]}</p>
       )}
       <h2>{t.category}</h2>
       {!!tickets.error && (

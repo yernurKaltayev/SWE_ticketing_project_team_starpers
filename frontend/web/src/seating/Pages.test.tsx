@@ -31,7 +31,7 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
 });
-async function start(draft = true) {
+async function start(status: "draft" | "published" | "cancelled" = "draft") {
   const session = createSession({
     baseUrl: "http://localhost:5173",
     tokenStore: createMemoryTokenStore(),
@@ -45,7 +45,7 @@ async function start(draft = true) {
     http.get("*/api/v1/events/:id", () =>
       HttpResponse.json({
         ...fixture.event,
-        status: draft ? "draft" : "published",
+        status,
       }),
     ),
   );
@@ -121,8 +121,16 @@ it("retains a category after a failed save and supports explicit retry", async (
     { price_category: "vip" },
   ]);
 });
-it("prevents seating and category changes for published events", async () => {
-  await start(false);
+it("lets a published event change seating until orders exist (the server enforces that)", async () => {
+  await start("published");
+  const mode = await screen.findByLabelText("Seating type");
+  expect(mode.matches(":disabled")).toBe(false);
+  const category = await screen.findByLabelText(/^Price category · /);
+  expect(category.matches(":disabled")).toBe(false);
+});
+
+it("prevents seating and category changes for cancelled events", async () => {
+  await start("cancelled");
   const mode = await screen.findByLabelText("Seating type");
   expect(mode.matches(":disabled")).toBe(true);
   const category = await screen.findByLabelText(/^Price category · /);
